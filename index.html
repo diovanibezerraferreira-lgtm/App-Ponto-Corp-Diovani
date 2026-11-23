@@ -172,12 +172,13 @@
     </div>
 
     <div class="flex gap-2 border-b border-slate-200 mb-6 overflow-x-auto no-print">
-      <button type="button" id="tab-btn-timesheet" onclick="switchAdminTab('timesheet')" class="px-4 py-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600">Espelho de Ponto</button>
-      <button type="button" id="tab-btn-employees" onclick="switchAdminTab('employees')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500">Funcionários (<span id="admin-emp-count">0</span>)</button>
-      <button type="button" id="tab-btn-settings" onclick="switchAdminTab('settings')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500">Empresa & Segurança</button>
+      <button type="button" id="tab-btn-timesheet" onclick="switchAdminTab('timesheet')" class="px-4 py-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">Espelho de Ponto</button>
+      <button type="button" id="tab-btn-employees" onclick="switchAdminTab('employees')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Funcionários (<span id="admin-emp-count">0</span>)</button>
+      <button type="button" id="tab-btn-audit" onclick="switchAdminTab('audit')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Excluir Batidas</button>
+      <button type="button" id="tab-btn-settings" onclick="switchAdminTab('settings')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Empresa & Segurança</button>
     </div>
 
-    <!-- ABA ESPELHO -->
+    <!-- ABA 1: ESPELHO DE PONTO (SOMENTE LEITURA E AJUSTE) -->
     <div id="admin-tab-timesheet" class="space-y-4">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm no-print space-y-3">
         <div class="grid sm:grid-cols-4 gap-3">
@@ -233,7 +234,7 @@
       </div>
     </div>
 
-    <!-- ABA FUNCIONÁRIOS -->
+    <!-- ABA 2: FUNCIONÁRIOS -->
     <div id="admin-tab-employees" class="hidden-view space-y-4">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 flex justify-between items-center">
         <span class="font-bold">Colaboradores (PIN exclusivo de 5 dígitos)</span>
@@ -249,9 +250,39 @@
       </div>
     </div>
 
-    <!-- ABA CONFIGURAÇÕES & SENHA ADMIN -->
+    <!-- ABA 3: EXCLUIR BATIDAS (ÁREA SEGURA SEPARADA) -->
+    <div id="admin-tab-audit" class="hidden-view space-y-4">
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-amber-900 text-sm">Área de Remoção Individual de Batidas</h3>
+          <p class="text-xs text-amber-800">Aqui você pode apagar uma marcação incorreta ou duplicada com confirmação.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select id="audit-filter-emp" onchange="renderAuditPunches()" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold">
+            <option value="ALL">Todos os Colaboradores</option>
+          </select>
+          <input id="audit-filter-date" type="date" onchange="renderAuditPunches()" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500">
+            <tr>
+              <th class="py-3 px-4">Data</th>
+              <th class="py-3 px-4">Horário</th>
+              <th class="py-3 px-4">Colaborador</th>
+              <th class="py-3 px-4">Tipo</th>
+              <th class="py-3 px-4 text-right">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="audit-punches-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ABA 4: CONFIGURAÇÕES & SENHA ADMIN -->
     <div id="admin-tab-settings" class="hidden-view space-y-6 max-w-xl">
-      <!-- Dados da Empresa -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
         <h3 class="font-bold text-slate-900">Dados da Empresa</h3>
         <input id="set-company-name" type="text" placeholder="Nome da Empresa" class="w-full px-3 py-2 rounded-xl border text-sm" />
@@ -259,7 +290,6 @@
         <button type="button" onclick="saveCompanySettings()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Salvar Empresa</button>
       </div>
 
-      <!-- Alterar Senha do Administrador -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
         <h3 class="font-bold text-slate-900">Alterar Senha do Administrador</h3>
         <p class="text-xs text-slate-500">A nova senha será sincronizada na nuvem e exigida no PC e no celular.</p>
@@ -269,7 +299,6 @@
         <button type="button" onclick="changeAdminPassword()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Atualizar Senha Admin</button>
       </div>
 
-      <!-- Zerar Dados -->
       <div class="bg-red-50 rounded-2xl p-5 border border-red-200 space-y-3">
         <h3 class="font-bold text-red-700">Zerar Dados de Teste</h3>
         <div class="flex flex-wrap gap-2">
@@ -279,6 +308,18 @@
       </div>
     </div>
   </section>
+
+  <!-- MODAL CONFIRMAR EXCLUSÃO DE BATIDA -->
+  <div id="modal-delete-punch" class="hidden-view fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <h3 class="font-bold text-lg text-red-700">Confirmar Exclusão</h3>
+      <p id="delete-punch-desc" class="text-sm text-slate-600"></p>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeModal('modal-delete-punch')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold">Cancelar</button>
+        <button type="button" onclick="confirmDeletePunch()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-sm font-bold">Excluir Agora</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL FUNCIONÁRIO -->
   <div id="modal-employee" class="hidden-view fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
@@ -354,6 +395,7 @@
       company: JSON.parse(localStorage.getItem("pontocorp_company_v3") || '{"name":"Minha Empresa Ltda","cnpj":"00.000.000/0001-00"}'),
       adminPassword: localStorage.getItem("pontocorp_admin_pass_v3") || "admin123",
       selectedPunchType: "Entrada",
+      pendingDeletePunchId: null,
       deferredInstallPrompt: null
     };
 
@@ -551,12 +593,13 @@
     };
 
     window.switchAdminTab = function(tab) {
-      ["timesheet", "employees", "settings"].forEach(t => {
+      ["timesheet", "employees", "audit", "settings"].forEach(t => {
         document.getElementById(`admin-tab-${t}`).classList.add("hidden-view");
-        document.getElementById(`tab-btn-${t}`).className = "px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500";
+        document.getElementById(`tab-btn-${t}`).className = "px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap";
       });
       document.getElementById(`admin-tab-${tab}`).classList.remove("hidden-view");
-      document.getElementById(`tab-btn-${tab}`).className = "px-4 py-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600";
+      document.getElementById(`tab-btn-${tab}`).className = "px-4 py-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap";
+      if (tab === "audit") renderAuditPunches();
     };
 
     window.setQuickPeriod = function(mode) {
@@ -600,7 +643,8 @@
           worked += Math.max(0, (h2 * 60 + m2) - (h1 * 60 + m1));
         }
         const diff = worked - exp, abs = Math.abs(diff);
-        const badges = g.punches.map(p => `<span class="inline-block px-2 py-0.5 rounded text-xs font-mono font-bold ${p.type === "Entrada" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"} mr-1">${p.type[0]}:${p.time} <button type="button" onclick="deletePunch('${p.id}')" class="no-print text-red-600">×</button></span>`).join("");
+        // Badges somente leitura no Espelho de Ponto (sem botão de excluir acidental)
+        const badges = g.punches.map(p => `<span class="inline-block px-2 py-0.5 rounded text-xs font-mono font-bold ${p.type === "Entrada" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"} mr-1">${p.type[0]}:${p.time}</span>`).join("");
         return `<tr>
           <td class="py-2.5 px-2 font-mono text-xs">${formatBRDate(g.date)}</td>
           <td class="py-2.5 px-2 font-bold">${g.employeeName}</td>
@@ -612,8 +656,62 @@
       }).join("");
     };
 
-    window.deletePunch = async function(id) {
-      try { await deleteDoc(doc(COL_PUNCHES, id)); state.punches = state.punches.filter(p => p.id !== id); saveLocalCache(); renderTimesheet(); } catch (_) {}
+    window.renderAuditPunches = function() {
+      const empF = document.getElementById("audit-filter-emp").value;
+      const dateF = document.getElementById("audit-filter-date").value;
+      const tbody = document.getElementById("audit-punches-tbody");
+
+      let list = [...state.punches];
+      if (empF !== "ALL") list = list.filter(p => p.employeeId === empF);
+      if (dateF) list = list.filter(p => p.date === dateF);
+
+      list.sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return b.time.localeCompare(a.time);
+      });
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Nenhuma batida encontrada para este filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-mono text-xs">${formatBRDate(p.date)}</td>
+          <td class="py-3 px-4 font-mono font-bold">${p.time}</td>
+          <td class="py-3 px-4 font-bold">${p.employeeName}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-xs font-bold ${p.type === "Entrada" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${p.type}</span></td>
+          <td class="py-3 px-4 text-right">
+            <button type="button" onclick="requestDeletePunch('${p.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold border border-red-200">Excluir Batida</button>
+          </td>
+        </tr>
+      `).join("");
+    };
+
+    window.requestDeletePunch = function(id) {
+      const p = state.punches.find(item => item.id === id);
+      if (!p) return;
+      state.pendingDeletePunchId = id;
+      document.getElementById("delete-punch-desc").textContent =
+        `Deseja realmente excluir o registro de ${p.type} de ${p.employeeName} do dia ${formatBRDate(p.date)} às ${p.time}?`;
+      document.getElementById("modal-delete-punch").classList.remove("hidden-view");
+    };
+
+    window.confirmDeletePunch = async function() {
+      const id = state.pendingDeletePunchId;
+      if (!id) return;
+      try {
+        await deleteDoc(doc(COL_PUNCHES, id));
+        state.punches = state.punches.filter(p => p.id !== id);
+        saveLocalCache();
+        closeModal("modal-delete-punch");
+        renderTimesheet();
+        renderAuditPunches();
+        showToast("Batida excluída com sucesso.");
+      } catch (_) {
+        showToast("Erro ao excluir batida.");
+      }
+      state.pendingDeletePunchId = null;
     };
 
     window.openEmployeeModal = function(empId = null) {
@@ -647,80 +745,4 @@
       try { await deleteDoc(doc(COL_EMPLOYEES, id)); state.employees = state.employees.filter(e => e.id !== id); saveLocalCache(); refreshAllUI(); } catch (_) {}
     };
 
-    window.openManualPunchModal = function(empId = "", date = "") {
-      const sel = document.getElementById("manual-emp-select");
-      sel.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
-      if (empId) sel.value = empId;
-      document.getElementById("manual-date").value = date || todayISO();
-      document.getElementById("manual-time").value = "08:00";
-      document.getElementById("modal-manual-punch").classList.remove("hidden-view");
-    };
-
-    window.saveManualPunch = async function() {
-      const empId = document.getElementById("manual-emp-select").value, date = document.getElementById("manual-date").value, time = document.getElementById("manual-time").value, type = document.getElementById("manual-type").value;
-      const emp = state.employees.find(e => e.id === empId);
-      if (!emp || !date || !time) return;
-      const punch = { id: `punch_${Date.now()}`, employeeId: emp.id, employeeName: emp.name, type, date, time, hash: "MANUAL" };
-      try { await setDoc(doc(COL_PUNCHES, punch.id), punch); state.punches.push(punch); saveLocalCache(); renderTimesheet(); closeModal("modal-manual-punch"); showToast("Ponto lançado!"); } catch (_) {}
-    };
-
-    window.saveCompanySettings = async function() {
-      state.company = { name: document.getElementById("set-company-name").value.trim() || "Minha Empresa Ltda", cnpj: document.getElementById("set-company-cnpj").value.trim() || "00.000.000/0001-00" };
-      try { await setDoc(doc(COL_SETTINGS, "company"), state.company); saveLocalCache(); refreshAllUI(); showToast("Empresa salva!"); } catch (_) {}
-    };
-
-    window.executeResetData = async function(mode) {
-      try {
-        for (const p of state.punches) await deleteDoc(doc(COL_PUNCHES, p.id));
-        state.punches = []; state.offlineQueue = [];
-        if (mode === "all") { for (const e of state.employees) await deleteDoc(doc(COL_EMPLOYEES, e.id)); state.employees = []; }
-        saveLocalCache(); refreshAllUI(); showToast("Dados zerados!");
-      } catch (_) {}
-    };
-
-    function refreshAllUI() {
-      document.getElementById("emp-company-header").textContent = state.company.name;
-      document.getElementById("set-company-name").value = state.company.name;
-      document.getElementById("set-company-cnpj").value = state.company.cnpj;
-      const fSel = document.getElementById("filter-emp"), cur = fSel.value;
-      fSel.innerHTML = `<option value="ALL">Todos os Colaboradores</option>` + state.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
-      if (cur === "ALL" || state.employees.some(e => e.id === cur)) fSel.value = cur;
-      document.getElementById("admin-emp-count").textContent = state.employees.length;
-      document.getElementById("employees-tbody").innerHTML = state.employees.map(e => `
-        <tr><td class="py-3 px-4 font-bold">${e.name}</td><td class="py-3 px-4">${e.role}</td><td class="py-3 px-4">${e.dailyHours}h</td><td class="py-3 px-4 font-mono font-bold text-blue-700">${e.pin}</td>
-        <td class="py-3 px-4 text-right space-x-2"><button type="button" onclick="openEmployeeModal('${e.id}')" class="text-xs font-bold text-blue-600">Editar</button><button type="button" onclick="deleteEmployee('${e.id}')" class="text-xs font-bold text-red-600">Excluir</button></td></tr>`).join("");
-      onPinInputChange();
-      renderTimesheet();
-    }
-
-    window.triggerPWAInstall = async function() {
-      if (state.deferredInstallPrompt) { state.deferredInstallPrompt.prompt(); state.deferredInstallPrompt = null; }
-      else showToast("Toque nos 3 pontinhos (⋮) do Chrome e escolha 'Instalar aplicativo'.");
-    };
-
-    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); state.deferredInstallPrompt = e; document.getElementById("btn-install-pwa").textContent = "Instalar Agora"; });
-    window.addEventListener("online", () => fetchFromServer(true));
-    window.addEventListener("offline", updateNetworkUI);
-    setInterval(() => {
-      const n = new Date();
-      document.getElementById("live-clock").textContent = n.toTimeString().slice(0, 8);
-      document.getElementById("live-date").textContent = n.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
-    }, 1000);
-
-    onSnapshot(COL_EMPLOYEES, s => { state.employees = []; s.forEach(d => state.employees.push({ id: d.id, ...d.data() })); saveLocalCache(); refreshAllUI(); });
-    onSnapshot(COL_PUNCHES, s => { state.punches = []; s.forEach(d => state.punches.push({ id: d.id, ...d.data() })); saveLocalCache(); refreshAllUI(); });
-    onSnapshot(COL_SETTINGS, s => {
-      s.forEach(d => {
-        if (d.id === "company") state.company = d.data();
-        if (d.id === "auth" && d.data().password) state.adminPassword = d.data().password;
-      });
-      saveLocalCache();
-      refreshAllUI();
-    });
-
-    setQuickPeriod("month");
-    refreshAllUI();
-    fetchFromServer(false);
-  </script>
-</body>
-</html>
+    window
