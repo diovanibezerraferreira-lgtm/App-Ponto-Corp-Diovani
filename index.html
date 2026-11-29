@@ -61,7 +61,7 @@
         <div>
           <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center text-2xl mb-4">📊</div>
           <h2 class="text-xl font-bold text-slate-900 mb-2">Acesso Administrador (RH)</h2>
-          <p class="text-sm text-slate-600 mb-6">Cadastro de colaboradores, espelho de ponto por período, ajuste manual e impressão.</p>
+          <p class="text-sm text-slate-600 mb-6">Cadastro de colaboradores, valor/hora, espelho de ponto por período, ajuste manual e impressão.</p>
         </div>
         <div class="flex items-center justify-between pt-4 border-t border-slate-100">
           <span class="text-xs text-slate-500">Acesso protegido por senha</span>
@@ -221,11 +221,16 @@
         <div id="period-summary-box" class="hidden bg-blue-50/60 border border-blue-200 rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-extrabold text-slate-900">Resumo Consolidado do Período</h3>
+              <h3 class="text-sm font-extrabold text-slate-900">Resumo Consolidado & Pagamento do Período</h3>
               <p id="period-summary-subtitle" class="text-xs text-slate-600"></p>
             </div>
-            <div class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold font-mono">
-              Total Geral no Período: <span id="period-grand-total">00:00h</span>
+            <div class="flex flex-wrap gap-2">
+              <div class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold font-mono">
+                Horas Totais: <span id="period-grand-total">00:00h</span>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold font-mono">
+                Total a Pagar: <span id="period-grand-pay">R$ 0,00</span>
+              </div>
             </div>
           </div>
           <div class="overflow-x-auto bg-white rounded-xl border border-blue-100">
@@ -233,10 +238,11 @@
               <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
                 <tr>
                   <th class="py-2 px-3">Colaborador</th>
-                  <th class="py-2 px-3 text-center">Dias Trabalhados</th>
-                  <th class="py-2 px-3 text-right">Total Trabalhado</th>
-                  <th class="py-2 px-3 text-right">Previsto</th>
-                  <th class="py-2 px-3 text-right">Saldo Acumulado</th>
+                  <th class="py-2 px-3 text-center">Dias</th>
+                  <th class="py-2 px-3 text-right">Valor/Hora</th>
+                  <th class="py-2 px-3 text-right">Total Horas</th>
+                  <th class="py-2 px-3 text-right">Saldo</th>
+                  <th class="py-2 px-3 text-right">Valor a Pagar</th>
                 </tr>
               </thead>
               <tbody id="period-summary-tbody" class="divide-y divide-slate-100"></tbody>
@@ -254,8 +260,9 @@
                   <th class="py-2 px-2">Data</th>
                   <th class="py-2 px-2">Colaborador</th>
                   <th class="py-2 px-2">Batidas</th>
-                  <th class="py-2 px-2">Trabalhado no Dia</th>
-                  <th class="py-2 px-2">Saldo do Dia</th>
+                  <th class="py-2 px-2">Trabalhado</th>
+                  <th class="py-2 px-2">Saldo</th>
+                  <th class="py-2 px-2">Valor Dia</th>
                   <th class="py-2 px-2 text-right no-print">Ações</th>
                 </tr>
               </thead>
@@ -269,13 +276,20 @@
     <!-- ABA 2: FUNCIONÁRIOS -->
     <div id="admin-tab-employees" class="hidden-view space-y-4">
       <div class="bg-white rounded-2xl p-4 border border-slate-200 flex justify-between items-center">
-        <span class="font-bold">Colaboradores (PIN exclusivo de 5 dígitos)</span>
+        <span class="font-bold">Colaboradores (PIN exclusivo e Valor/Hora)</span>
         <button type="button" onclick="openEmployeeModal()" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Novo Funcionário</button>
       </div>
       <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500">
-            <tr><th class="py-3 px-4">Nome</th><th class="py-3 px-4">Cargo</th><th class="py-3 px-4">Carga</th><th class="py-3 px-4">PIN</th><th class="py-3 px-4 text-right">Ações</th></tr>
+            <tr>
+              <th class="py-3 px-4">Nome</th>
+              <th class="py-3 px-4">Cargo</th>
+              <th class="py-3 px-4">Carga</th>
+              <th class="py-3 px-4">Valor/Hora</th>
+              <th class="py-3 px-4">PIN</th>
+              <th class="py-3 px-4 text-right">Ações</th>
+            </tr>
           </thead>
           <tbody id="employees-tbody" class="divide-y divide-slate-100"></tbody>
         </table>
@@ -361,11 +375,27 @@
         <button type="button" onclick="closeModal('modal-employee')" class="text-slate-400 font-bold">✕</button>
       </div>
       <input type="hidden" id="emp-edit-id" />
-      <input id="emp-form-name" type="text" placeholder="Nome Completo" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
-      <input id="emp-form-role" type="text" placeholder="Cargo" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
-      <div class="grid grid-cols-2 gap-3">
-        <input id="emp-form-hours" type="number" step="0.5" value="8" placeholder="Horas/dia" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
-        <input id="emp-form-pin" type="text" inputmode="numeric" maxlength="5" placeholder="PIN 5 dígitos" class="w-full px-3 py-2.5 rounded-xl border text-sm font-mono font-bold" />
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nome Completo</label>
+        <input id="emp-form-name" type="text" placeholder="Ex: Maria Silva" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cargo / Função</label>
+        <input id="emp-form-role" type="text" placeholder="Ex: Vendedora" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Carga (h/dia)</label>
+          <input id="emp-form-hours" type="number" step="0.5" value="8" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Valor Hora (R$)</label>
+          <input id="emp-form-rate" type="number" step="0.01" min="0" placeholder="0,00" class="w-full px-3 py-2.5 rounded-xl border text-sm font-mono font-bold text-emerald-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">PIN (5 díg.)</label>
+          <input id="emp-form-pin" type="text" inputmode="numeric" maxlength="5" placeholder="12345" class="w-full px-3 py-2.5 rounded-xl border text-sm font-mono font-bold" />
+        </div>
       </div>
       <div class="flex gap-2 pt-2">
         <button type="button" onclick="closeModal('modal-employee')" class="flex-1 py-2.5 rounded-xl border text-sm font-semibold">Cancelar</button>
@@ -432,6 +462,11 @@
       if (!iso) return "";
       var parts = iso.split("-");
       return parts[2] + "/" + parts[1] + "/" + parts[0];
+    };
+
+    window.formatBRL = function(val) {
+      var num = Number(val) || 0;
+      return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     };
 
     window.formatMinutes = function(mins) {
@@ -585,7 +620,7 @@
 
       if (!list.length) {
         summaryBox.classList.add("hidden");
-        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Sem registros neste período.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Sem registros neste período.</td></tr>';
         return;
       }
 
@@ -598,6 +633,7 @@
 
       var employeeTotals = {};
       var grandTotalWorked = 0;
+      var grandTotalPay = 0;
 
       var dailyRowsHtml = Object.values(groups).sort(function(a, b) {
         if (a.date !== b.date) return b.date.localeCompare(a.date);
@@ -606,24 +642,33 @@
         g.punches.sort(function(a, b) { return a.time.localeCompare(b.time); });
         var emp = state.employees.find(function(e) { return e.id === g.employeeId; });
         var exp = ((emp ? Number(emp.dailyHours) : 8) || 8) * 60;
+        var hourlyRate = emp ? (Number(emp.hourlyRate) || 0) : 0;
+
         var worked = 0;
         for (var i = 0; i < g.punches.length - 1; i += 2) {
           var p1 = g.punches[i].time.split(":").map(Number), p2 = g.punches[i + 1].time.split(":").map(Number);
           worked += Math.max(0, (p2[0] * 60 + p2[1]) - (p1[0] * 60 + p1[1]));
         }
 
+        var dayPay = (worked / 60) * hourlyRate;
+
         if (!employeeTotals[g.employeeId]) {
           employeeTotals[g.employeeId] = {
             name: g.employeeName,
             days: 0,
             workedMins: 0,
-            expectedMins: 0
+            expectedMins: 0,
+            hourlyRate: hourlyRate,
+            totalPay: 0
           };
         }
         employeeTotals[g.employeeId].days += 1;
         employeeTotals[g.employeeId].workedMins += worked;
         employeeTotals[g.employeeId].expectedMins += exp;
+        employeeTotals[g.employeeId].totalPay += dayPay;
+
         grandTotalWorked += worked;
+        grandTotalPay += dayPay;
 
         var diff = worked - exp;
         var badges = g.punches.map(function(p) {
@@ -636,16 +681,18 @@
           '<td class="py-2.5 px-2">' + badges + '</td>' +
           '<td class="py-2.5 px-2 font-mono font-bold">' + formatMinutes(worked) + '</td>' +
           '<td class="py-2.5 px-2 font-mono text-xs font-bold ' + (diff >= 0 ? "text-emerald-700" : "text-red-700") + '">' + formatDiffMinutes(diff) + '</td>' +
+          '<td class="py-2.5 px-2 font-mono text-xs font-bold text-emerald-700">' + formatBRL(dayPay) + '</td>' +
           '<td class="py-2.5 px-2 text-right no-print"><button type="button" onclick="openManualPunchModal(\'' + g.employeeId + '\',\'' + g.date + '\')" class="text-xs font-bold text-blue-600">+ Ajustar</button></td>' +
           '</tr>';
       }).join("");
 
       tbody.innerHTML = dailyRowsHtml;
 
-      // Renderiza o Resumo Consolidado do Período Selecionado
+      // Renderiza o Resumo Consolidado & Pagamento do Período Selecionado
       summaryBox.classList.remove("hidden");
       document.getElementById("period-summary-subtitle").textContent = "Soma acumulada de " + periodStr;
       document.getElementById("period-grand-total").textContent = formatMinutes(grandTotalWorked);
+      document.getElementById("period-grand-pay").textContent = formatBRL(grandTotalPay);
 
       var summaryList = Object.values(employeeTotals).sort(function(a, b) {
         return (a.name || "").localeCompare(b.name || "");
@@ -656,9 +703,10 @@
         return '<tr class="hover:bg-slate-50">' +
           '<td class="py-2.5 px-3 font-bold text-slate-900">' + item.name + '</td>' +
           '<td class="py-2.5 px-3 text-center font-semibold text-slate-600">' + item.days + (item.days === 1 ? ' dia' : ' dias') + '</td>' +
+          '<td class="py-2.5 px-3 text-right font-mono text-slate-600">' + formatBRL(item.hourlyRate) + '</td>' +
           '<td class="py-2.5 px-3 text-right font-mono font-extrabold text-blue-700">' + formatMinutes(item.workedMins) + '</td>' +
-          '<td class="py-2.5 px-3 text-right font-mono text-slate-500">' + formatMinutes(item.expectedMins) + '</td>' +
           '<td class="py-2.5 px-3 text-right font-mono font-bold ' + (totalDiff >= 0 ? "text-emerald-700" : "text-red-700") + '">' + formatDiffMinutes(totalDiff) + '</td>' +
+          '<td class="py-2.5 px-3 text-right font-mono font-extrabold text-emerald-700">' + formatBRL(item.totalPay) + '</td>' +
           '</tr>';
       }).join("");
     };
@@ -703,6 +751,7 @@
       document.getElementById("emp-form-name").value = emp ? emp.name : "";
       document.getElementById("emp-form-role").value = emp ? emp.role : "";
       document.getElementById("emp-form-hours").value = emp ? emp.dailyHours : 8;
+      document.getElementById("emp-form-rate").value = emp && emp.hourlyRate ? emp.hourlyRate : "";
       document.getElementById("emp-form-pin").value = emp ? emp.pin : "";
       document.getElementById("modal-employee").classList.remove("hidden-view");
     };
@@ -729,8 +778,14 @@
       if (aCur === "ALL" || state.employees.some(function(e) { return e.id === aCur; })) aSel.value = aCur;
       document.getElementById("admin-emp-count").textContent = state.employees.length;
       document.getElementById("employees-tbody").innerHTML = state.employees.map(function(e) {
-        return '<tr><td class="py-3 px-4 font-bold">' + e.name + '</td><td class="py-3 px-4">' + e.role + '</td><td class="py-3 px-4">' + e.dailyHours + 'h</td><td class="py-3 px-4 font-mono font-bold text-blue-700">' + e.pin + '</td>' +
-          '<td class="py-3 px-4 text-right space-x-2"><button type="button" onclick="openEmployeeModal(\'' + e.id + '\')" class="text-xs font-bold text-blue-600">Editar</button><button type="button" onclick="deleteEmployee(\'' + e.id + '\')" class="text-xs font-bold text-red-600">Excluir</button></td></tr>';
+        return '<tr>' +
+          '<td class="py-3 px-4 font-bold">' + e.name + '</td>' +
+          '<td class="py-3 px-4">' + e.role + '</td>' +
+          '<td class="py-3 px-4">' + e.dailyHours + 'h</td>' +
+          '<td class="py-3 px-4 font-mono font-bold text-emerald-700">' + formatBRL(e.hourlyRate) + '</td>' +
+          '<td class="py-3 px-4 font-mono font-bold text-blue-700">' + e.pin + '</td>' +
+          '<td class="py-3 px-4 text-right space-x-2"><button type="button" onclick="openEmployeeModal(\'' + e.id + '\')" class="text-xs font-bold text-blue-600">Editar</button><button type="button" onclick="deleteEmployee(\'' + e.id + '\')" class="text-xs font-bold text-red-600">Excluir</button></td>' +
+          '</tr>';
       }).join("");
       onPinInputChange();
       renderTimesheet();
@@ -869,11 +924,12 @@
       const name = document.getElementById("emp-form-name").value.trim();
       const role = document.getElementById("emp-form-role").value.trim() || "Colaborador";
       const dailyHours = Number(document.getElementById("emp-form-hours").value) || 8;
+      const hourlyRate = Math.max(0, Number(String(document.getElementById("emp-form-rate").value).replace(",", ".")) || 0);
       const pin = document.getElementById("emp-form-pin").value.trim();
       if (!name || pin.length !== 5 || isNaN(Number(pin))) { showToast("Informe o nome e um PIN numérico de 5 dígitos."); return; }
       const dup = state.employees.find(e => String(e.pin) === pin && e.id !== id);
       if (dup) { showToast(`PIN já usado por ${dup.name}.`); return; }
-      const data = { id, name, role, dailyHours, pin };
+      const data = { id, name, role, dailyHours, hourlyRate, pin };
       try { await setDoc(doc(COL_EMPLOYEES, id), data); } catch (_) { showToast("Erro de conexão ao salvar."); return; }
       const idx = state.employees.findIndex(e => e.id === id);
       if (idx >= 0) state.employees[idx] = data; else state.employees.push(data);
