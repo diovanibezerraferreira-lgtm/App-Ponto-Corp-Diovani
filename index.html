@@ -49,7 +49,7 @@
         <div>
           <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mb-4">📱</div>
           <h2 class="text-xl font-bold text-slate-900 mb-2">Acesso Funcionário (App)</h2>
-          <p class="text-sm text-slate-600 mb-6">Marcação rápida de Entrada e Saída digitando apenas o PIN individual de 5 dígitos, com funcionamento offline.</p>
+          <p class="text-sm text-slate-600 mb-6">Marcação automática de Entrada e Saída digitando apenas o PIN individual de 5 dígitos, com funcionamento offline.</p>
         </div>
         <div class="flex items-center justify-between pt-4 border-t border-slate-100">
           <span class="text-xs font-bold text-emerald-700">Acesso direto por PIN</span>
@@ -87,7 +87,7 @@
     </div>
   </div>
 
-  <!-- APP DO FUNCIONÁRIO (SOMENTE PIN) -->
+  <!-- APP DO FUNCIONÁRIO (PIN + ENTRADA/SAÍDA AUTOMÁTICA) -->
   <section id="view-employee" class="hidden-view flex-1 max-w-md w-full mx-auto px-4 py-5 flex flex-col gap-4">
     <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
@@ -111,22 +111,14 @@
 
     <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
       <div>
-        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">1. Digite seu PIN (5 dígitos)</label>
+        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Digite seu PIN (5 dígitos)</label>
         <input id="emp-pin-input" type="password" inputmode="numeric" maxlength="5" placeholder="•••••" oninput="onPinInputChange()" onkeydown="if(event.key==='Enter') registerEmployeePunch()" class="w-full text-center tracking-[0.6em] text-2xl font-mono font-bold py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none" />
-        <div id="pin-identified-banner" class="mt-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
+        <div id="pin-identified-banner" class="mt-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
           Digite os 5 dígitos do seu PIN
         </div>
       </div>
 
-      <div>
-        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">2. Tipo de Marcação</label>
-        <div class="grid grid-cols-2 gap-3">
-          <button type="button" id="btn-type-entrada" onclick="selectPunchType('Entrada')" class="py-3.5 px-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-sm">Entrada</button>
-          <button type="button" id="btn-type-saida" onclick="selectPunchType('Saída')" class="py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm">Saída</button>
-        </div>
-      </div>
-
-      <button type="button" onclick="registerEmployeePunch()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-lg">
+      <button type="button" onclick="registerEmployeePunch()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-extrabold text-base shadow-lg">
         CONFIRMAR PONTO AGORA
       </button>
     </div>
@@ -440,7 +432,7 @@
       offlineQueue: JSON.parse(localStorage.getItem("pontocorp_offline_queue_v3") || "[]"),
       company: JSON.parse(localStorage.getItem("pontocorp_company_v3") || '{"name":"Minha Empresa Ltda","cnpj":"00.000.000/0001-00"}'),
       adminPassword: localStorage.getItem("pontocorp_admin_pass_v3") || "admin123",
-      selectedPunchType: "Entrada",
+      nextAutoPunchType: "Entrada",
       pendingDeletePunchId: null,
       deferredInstallPrompt: null
     };
@@ -490,6 +482,22 @@
       localStorage.setItem("pontocorp_admin_pass_v3", state.adminPassword);
     };
 
+    window.getNextPunchTypeForEmployee = function(empId) {
+      var today = todayISO();
+      var map = {};
+      state.punches.concat(state.offlineQueue).forEach(function(p) { map[p.id] = p; });
+      var mine = Object.values(map).filter(function(p) {
+        return p.employeeId === empId && p.date === today;
+      }).sort(function(a, b) {
+        if (a.time !== b.time) return a.time.localeCompare(b.time);
+        return String(a.id).localeCompare(String(b.id));
+      });
+      if (mine.length === 0 || mine[mine.length - 1].type === "Saída") {
+        return "Entrada";
+      }
+      return "Saída";
+    };
+
     window.switchView = function(view) {
       ["home", "employee", "admin"].forEach(function(v) {
         document.getElementById("view-" + v).classList.add("hidden-view");
@@ -525,36 +533,29 @@
       document.getElementById(id).classList.add("hidden-view");
     };
 
-    window.selectPunchType = function(type) {
-      state.selectedPunchType = type;
-      var bIn = document.getElementById("btn-type-entrada");
-      var bOut = document.getElementById("btn-type-saida");
-      bIn.className = type === "Entrada"
-        ? "py-3.5 px-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-sm"
-        : "py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm";
-      bOut.className = type === "Saída"
-        ? "py-3.5 px-4 rounded-xl border-2 border-amber-600 bg-amber-50 text-amber-800 font-bold text-sm"
-        : "py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm";
-    };
-
     window.onPinInputChange = function() {
       var pin = (document.getElementById("emp-pin-input").value || "").trim();
       var banner = document.getElementById("pin-identified-banner");
       if (pin.length < 5) {
-        banner.className = "mt-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500";
+        banner.className = "mt-2.5 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500";
         banner.textContent = "Digite os 5 dígitos do seu PIN";
         renderTodayPunches(null);
         return;
       }
       var emp = state.employees.find(function(e) { return String(e.pin) === pin; });
       if (!emp) {
-        banner.className = "mt-2 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-center text-xs font-bold text-red-700";
+        banner.className = "mt-2.5 px-3 py-2.5 rounded-xl bg-red-50 border border-red-200 text-center text-xs font-bold text-red-700";
         banner.textContent = "PIN não encontrado. Verifique ou toque em Atualizar.";
         renderTodayPunches(null);
         return;
       }
-      banner.className = "mt-2 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-center text-xs font-bold text-blue-800";
-      banner.textContent = "Colaborador: " + emp.name;
+      var nextType = getNextPunchTypeForEmployee(emp.id);
+      state.nextAutoPunchType = nextType;
+      var typeBadge = nextType === "Entrada"
+        ? '<span class="inline-block ml-1 px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">Entrada</span>'
+        : '<span class="inline-block ml-1 px-2 py-0.5 rounded bg-amber-600 text-white font-bold">Saída</span>';
+      banner.className = "mt-2.5 px-3 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-center text-xs font-bold text-blue-900";
+      banner.innerHTML = "Colaborador: " + emp.name + " • Registro automático: " + typeBadge;
       renderTodayPunches(emp.id);
     };
 
@@ -571,11 +572,14 @@
       state.punches.concat(state.offlineQueue).forEach(function(p) { map[p.id] = p; });
       var mine = Object.values(map).filter(function(p) {
         return p.employeeId === empId && p.date === today;
-      }).sort(function(a, b) { return a.time.localeCompare(b.time); });
+      }).sort(function(a, b) {
+        if (a.time !== b.time) return a.time.localeCompare(b.time);
+        return String(a.id).localeCompare(String(b.id));
+      });
       cnt.textContent = mine.length;
-      selectPunchType(mine.length === 0 || mine[mine.length - 1].type === "Saída" ? "Entrada" : "Saída");
       list.innerHTML = mine.length === 0 ? "Nenhuma batida hoje." : mine.map(function(p) {
-        return '<div class="flex justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 text-slate-800"><span class="font-bold">' + p.type + '</span><span class="font-mono font-bold">' + p.time + '</span></div>';
+        var cls = p.type === "Entrada" ? "text-emerald-700" : "text-amber-700";
+        return '<div class="flex justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 text-slate-800"><span class="font-bold ' + cls + '">' + p.type + '</span><span class="font-mono font-bold">' + p.time + '</span></div>';
       }).join("");
     };
 
@@ -688,7 +692,6 @@
 
       tbody.innerHTML = dailyRowsHtml;
 
-      // Renderiza o Resumo Consolidado & Pagamento do Período Selecionado
       summaryBox.classList.remove("hidden");
       document.getElementById("period-summary-subtitle").textContent = "Soma acumulada de " + periodStr;
       document.getElementById("period-grand-total").textContent = formatMinutes(grandTotalWorked);
@@ -877,124 +880,4 @@
       const pin = document.getElementById("emp-pin-input").value.trim();
       const emp = state.employees.find(e => String(e.pin) === pin);
       if (!emp) { showToast("Digite um PIN válido de 5 dígitos."); return; }
-      const now = new Date();
-      const punch = {
-        id: `punch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        employeeId: emp.id, employeeName: emp.name, type: state.selectedPunchType,
-        date: todayISO(), time: now.toTimeString().slice(0, 5),
-        hash: Math.random().toString(36).substring(2, 10).toUpperCase()
-      };
-      document.getElementById("emp-pin-input").value = "";
-      onPinInputChange();
-
-      let synced = false;
-      if (navigator.onLine) {
-        try { await setDoc(doc(COL_PUNCHES, punch.id), punch); state.punches.push(punch); synced = true; }
-        catch (_) { state.offlineQueue.push(punch); }
-      } else { state.offlineQueue.push(punch); }
-      saveLocalCache();
-      updateNetworkUI();
-
-      document.getElementById("rec-company").textContent = state.company.name;
-      document.getElementById("rec-name").textContent = emp.name;
-      document.getElementById("rec-type").textContent = punch.type;
-      document.getElementById("rec-datetime").textContent = `${formatBRDate(punch.date)} ${punch.time}`;
-      document.getElementById("rec-hash").textContent = punch.hash;
-      document.getElementById("rec-sync-note").textContent = synced ? "✓ Sincronizado na nuvem" : "⏳ Salvo offline";
-      document.getElementById("modal-receipt").classList.remove("hidden-view");
-    };
-
-    window.confirmDeletePunch = async function() {
-      const id = state.pendingDeletePunchId;
-      if (!id) return;
-      try {
-        await deleteDoc(doc(COL_PUNCHES, id));
-        state.punches = state.punches.filter(p => p.id !== id);
-        saveLocalCache();
-        closeModal("modal-delete-punch");
-        renderTimesheet();
-        renderAuditPunches();
-        showToast("Batida excluída com sucesso.");
-      } catch (_) { showToast("Erro ao excluir batida."); }
-      state.pendingDeletePunchId = null;
-    };
-
-    window.saveEmployee = async function() {
-      const id = document.getElementById("emp-edit-id").value || `emp_${Date.now()}`;
-      const name = document.getElementById("emp-form-name").value.trim();
-      const role = document.getElementById("emp-form-role").value.trim() || "Colaborador";
-      const dailyHours = Number(document.getElementById("emp-form-hours").value) || 8;
-      const hourlyRate = Math.max(0, Number(String(document.getElementById("emp-form-rate").value).replace(",", ".")) || 0);
-      const pin = document.getElementById("emp-form-pin").value.trim();
-      if (!name || pin.length !== 5 || isNaN(Number(pin))) { showToast("Informe o nome e um PIN numérico de 5 dígitos."); return; }
-      const dup = state.employees.find(e => String(e.pin) === pin && e.id !== id);
-      if (dup) { showToast(`PIN já usado por ${dup.name}.`); return; }
-      const data = { id, name, role, dailyHours, hourlyRate, pin };
-      try { await setDoc(doc(COL_EMPLOYEES, id), data); } catch (_) { showToast("Erro de conexão ao salvar."); return; }
-      const idx = state.employees.findIndex(e => e.id === id);
-      if (idx >= 0) state.employees[idx] = data; else state.employees.push(data);
-      saveLocalCache(); refreshAllUI(); closeModal("modal-employee"); showToast("Funcionário salvo!");
-    };
-
-    window.deleteEmployee = async function(id) {
-      try { await deleteDoc(doc(COL_EMPLOYEES, id)); state.employees = state.employees.filter(e => e.id !== id); saveLocalCache(); refreshAllUI(); } catch (_) {}
-    };
-
-    window.saveManualPunch = async function() {
-      const empId = document.getElementById("manual-emp-select").value, date = document.getElementById("manual-date").value, time = document.getElementById("manual-time").value, type = document.getElementById("manual-type").value;
-      const emp = state.employees.find(e => e.id === empId);
-      if (!emp || !date || !time) return;
-      const punch = { id: `punch_${Date.now()}`, employeeId: emp.id, employeeName: emp.name, type, date, time, hash: "MANUAL" };
-      try { await setDoc(doc(COL_PUNCHES, punch.id), punch); state.punches.push(punch); saveLocalCache(); renderTimesheet(); renderAuditPunches(); closeModal("modal-manual-punch"); showToast("Ponto lançado!"); } catch (_) {}
-    };
-
-    window.saveCompanySettings = async function() {
-      state.company = { name: document.getElementById("set-company-name").value.trim() || "Minha Empresa Ltda", cnpj: document.getElementById("set-company-cnpj").value.trim() || "00.000.000/0001-00" };
-      try { await setDoc(doc(COL_SETTINGS, "company"), state.company); saveLocalCache(); refreshAllUI(); showToast("Empresa salva!"); } catch (_) {}
-    };
-
-    window.changeAdminPassword = async function() {
-      const cur = document.getElementById("set-admin-pass-current").value;
-      const next = document.getElementById("set-admin-pass-new").value.trim();
-      const conf = document.getElementById("set-admin-pass-confirm").value.trim();
-      if (cur !== state.adminPassword) { showToast("Senha atual incorreta."); return; }
-      if (next.length < 4) { showToast("A nova senha deve ter pelo menos 4 caracteres."); return; }
-      if (next !== conf) { showToast("A confirmação da nova senha não confere."); return; }
-      try {
-        await setDoc(doc(COL_SETTINGS, "auth"), { password: next });
-        state.adminPassword = next;
-        saveLocalCache();
-        document.getElementById("set-admin-pass-current").value = "";
-        document.getElementById("set-admin-pass-new").value = "";
-        document.getElementById("set-admin-pass-confirm").value = "";
-        showToast("Senha do administrador alterada com sucesso!");
-      } catch (_) { showToast("Erro de conexão ao salvar nova senha."); }
-    };
-
-    window.executeResetData = async function(mode) {
-      try {
-        for (const p of state.punches) await deleteDoc(doc(COL_PUNCHES, p.id));
-        state.punches = []; state.offlineQueue = [];
-        if (mode === "all") { for (const e of state.employees) await deleteDoc(doc(COL_EMPLOYEES, e.id)); state.employees = []; }
-        saveLocalCache(); refreshAllUI(); showToast("Dados zerados!");
-      } catch (_) {}
-    };
-
-    window.addEventListener("online", () => window.fetchFromServer(true));
-    window.addEventListener("offline", updateNetworkUI);
-
-    onSnapshot(COL_EMPLOYEES, s => { state.employees = []; s.forEach(d => state.employees.push({ id: d.id, ...d.data() })); saveLocalCache(); refreshAllUI(); });
-    onSnapshot(COL_PUNCHES, s => { state.punches = []; s.forEach(d => state.punches.push({ id: d.id, ...d.data() })); saveLocalCache(); refreshAllUI(); });
-    onSnapshot(COL_SETTINGS, s => {
-      s.forEach(d => {
-        if (d.id === "company") state.company = d.data();
-        if (d.id === "auth" && d.data().password) state.adminPassword = d.data().password;
-      });
-      saveLocalCache();
-      refreshAllUI();
-    });
-
-    window.fetchFromServer(false);
-  </script>
-</body>
-</html>
+      const punchType = getNextPunchTypeForEmployee(emp.id);
