@@ -166,7 +166,7 @@
     <div class="flex gap-2 border-b border-slate-200 mb-6 overflow-x-auto no-print">
       <button type="button" id="tab-btn-timesheet" onclick="switchAdminTab('timesheet')" class="px-4 py-2.5 text-sm font-bold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">Espelho de Ponto</button>
       <button type="button" id="tab-btn-employees" onclick="switchAdminTab('employees')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Funcionários (<span id="admin-emp-count">0</span>)</button>
-      <button type="button" id="tab-btn-audit" onclick="switchAdminTab('audit')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Excluir Batidas</button>
+      <button type="button" id="tab-btn-audit" onclick="switchAdminTab('audit')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Excluir / Editar Batidas</button>
       <button type="button" id="tab-btn-settings" onclick="switchAdminTab('settings')" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">Empresa & Segurança</button>
     </div>
 
@@ -244,7 +244,10 @@
 
         <!-- DETALHAMENTO DIA A DIA -->
         <div>
-          <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">Detalhamento Dia a Dia</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-bold uppercase text-slate-500">Detalhamento Dia a Dia</h3>
+            <span class="text-[11px] text-slate-400 no-print">Clique sobre um horário para editar</span>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
               <thead>
@@ -288,12 +291,12 @@
       </div>
     </div>
 
-    <!-- ABA 3: EXCLUIR BATIDAS -->
+    <!-- ABA 3: EXCLUIR / EDITAR BATIDAS -->
     <div id="admin-tab-audit" class="hidden-view space-y-4">
       <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 class="font-bold text-amber-900 text-sm">Área de Remoção Individual de Batidas</h3>
-          <p class="text-xs text-amber-800">Aqui você pode apagar uma marcação incorreta ou duplicada com confirmação.</p>
+          <h3 class="font-bold text-amber-900 text-sm">Manutenção Individual de Batidas</h3>
+          <p class="text-xs text-amber-800">Edite horários ou remova marcações duplicadas com confirmação.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <select id="audit-filter-emp" onchange="renderAuditPunches()" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold">
@@ -311,7 +314,7 @@
               <th class="py-3 px-4">Horário</th>
               <th class="py-3 px-4">Colaborador</th>
               <th class="py-3 px-4">Tipo</th>
-              <th class="py-3 px-4 text-right">Ação</th>
+              <th class="py-3 px-4 text-right">Ações</th>
             </tr>
           </thead>
           <tbody id="audit-punches-tbody" class="divide-y divide-slate-100"></tbody>
@@ -346,6 +349,39 @@
       </div>
     </div>
   </section>
+
+  <!-- MODAL EDITAR HORÁRIO EXISTENTE -->
+  <div id="modal-edit-punch" class="hidden-view fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg text-slate-900">Editar Horário Registrado</h3>
+        <button type="button" onclick="closeModal('modal-edit-punch')" class="text-slate-400 font-bold">✕</button>
+      </div>
+      <input type="hidden" id="edit-punch-id" />
+      <p id="edit-punch-emp-label" class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-2 rounded-xl"></p>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Data</label>
+          <input id="edit-punch-date" type="date" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Horário</label>
+          <input id="edit-punch-time" type="time" class="w-full px-3 py-2.5 rounded-xl border text-sm font-mono font-bold" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tipo</label>
+        <select id="edit-punch-type" class="w-full px-3 py-2.5 rounded-xl border text-sm">
+          <option value="Entrada">Entrada</option>
+          <option value="Saída">Saída</option>
+        </select>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-edit-punch')" class="flex-1 py-2.5 rounded-xl border text-sm font-semibold">Cancelar</button>
+        <button type="button" onclick="saveEditedPunch()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold">Salvar Alteração</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL CONFIRMAR EXCLUSÃO DE BATIDA -->
   <div id="modal-delete-punch" class="hidden-view fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
@@ -400,7 +436,7 @@
   <div id="modal-manual-punch" class="hidden-view fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg">Lançar Ponto Manual</h3>
+        <h3 class="font-bold text-lg">Lançar Novo Ponto</h3>
         <button type="button" onclick="closeModal('modal-manual-punch')" class="text-slate-400 font-bold">✕</button>
       </div>
       <select id="manual-emp-select" class="w-full px-3 py-2.5 rounded-xl border text-sm"></select>
@@ -605,6 +641,17 @@
       renderTimesheet();
     };
 
+    window.openEditPunchModal = function(punchId) {
+      var p = state.punches.find(function(item) { return item.id === punchId; });
+      if (!p) return;
+      document.getElementById("edit-punch-id").value = p.id;
+      document.getElementById("edit-punch-emp-label").textContent = "Colaborador: " + p.employeeName;
+      document.getElementById("edit-punch-date").value = p.date;
+      document.getElementById("edit-punch-time").value = p.time;
+      document.getElementById("edit-punch-type").value = p.type;
+      document.getElementById("modal-edit-punch").classList.remove("hidden-view");
+    };
+
     window.renderTimesheet = function() {
       var empF = document.getElementById("filter-emp").value;
       var sD = document.getElementById("filter-start-date").value;
@@ -676,8 +723,10 @@
 
         var diff = worked - exp;
         var badges = g.punches.map(function(p) {
-          var cls = p.type === "Entrada" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800";
-          return '<span class="inline-block px-2 py-0.5 rounded text-xs font-mono font-bold ' + cls + ' mr-1">' + p.type[0] + ':' + p.time + '</span>';
+          var cls = p.type === "Entrada"
+            ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-200"
+            : "bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200";
+          return '<button type="button" onclick="openEditPunchModal(\'' + p.id + '\')" title="Clique para editar este horário" class="inline-block px-2 py-0.5 rounded text-xs font-mono font-bold ' + cls + ' mr-1 mb-1 cursor-pointer">' + p.type[0] + ':' + p.time + '</button>';
         }).join("");
         return '<tr>' +
           '<td class="py-2.5 px-2 font-mono text-xs">' + formatBRDate(g.date) + '</td>' +
@@ -686,7 +735,7 @@
           '<td class="py-2.5 px-2 font-mono font-bold">' + formatMinutes(worked) + '</td>' +
           '<td class="py-2.5 px-2 font-mono text-xs font-bold ' + (diff >= 0 ? "text-emerald-700" : "text-red-700") + '">' + formatDiffMinutes(diff) + '</td>' +
           '<td class="py-2.5 px-2 font-mono text-xs font-bold text-emerald-700">' + formatBRL(dayPay) + '</td>' +
-          '<td class="py-2.5 px-2 text-right no-print"><button type="button" onclick="openManualPunchModal(\'' + g.employeeId + '\',\'' + g.date + '\')" class="text-xs font-bold text-blue-600">+ Ajustar</button></td>' +
+          '<td class="py-2.5 px-2 text-right no-print"><button type="button" onclick="openManualPunchModal(\'' + g.employeeId + '\',\'' + g.date + '\')" class="text-xs font-bold text-blue-600">+ Novo Horário</button></td>' +
           '</tr>';
       }).join("");
 
@@ -733,7 +782,10 @@
           '<td class="py-3 px-4 font-mono font-bold">' + p.time + '</td>' +
           '<td class="py-3 px-4 font-bold">' + p.employeeName + '</td>' +
           '<td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-xs font-bold ' + cls + '">' + p.type + '</span></td>' +
-          '<td class="py-3 px-4 text-right"><button type="button" onclick="requestDeletePunch(\'' + p.id + '\')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold border border-red-200">Excluir Batida</button></td>' +
+          '<td class="py-3 px-4 text-right space-x-1.5">' +
+          '<button type="button" onclick="openEditPunchModal(\'' + p.id + '\')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200">Editar</button>' +
+          '<button type="button" onclick="requestDeletePunch(\'' + p.id + '\')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold border border-red-200">Excluir</button>' +
+          '</td>' +
           '</tr>';
       }).join("");
     };
@@ -881,3 +933,147 @@
       const emp = state.employees.find(e => String(e.pin) === pin);
       if (!emp) { showToast("Digite um PIN válido de 5 dígitos."); return; }
       const punchType = getNextPunchTypeForEmployee(emp.id);
+      const now = new Date();
+      const punch = {
+        id: `punch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        employeeId: emp.id, employeeName: emp.name, type: punchType,
+        date: todayISO(), time: now.toTimeString().slice(0, 5),
+        hash: Math.random().toString(36).substring(2, 10).toUpperCase()
+      };
+      document.getElementById("emp-pin-input").value = "";
+      onPinInputChange();
+
+      let synced = false;
+      if (navigator.onLine) {
+        try { await setDoc(doc(COL_PUNCHES, punch.id), punch); state.punches.push(punch); synced = true; }
+        catch (_) { state.offlineQueue.push(punch); }
+      } else { state.offlineQueue.push(punch); }
+      saveLocalCache();
+      updateNetworkUI();
+
+      document.getElementById("rec-company").textContent = state.company.name;
+      document.getElementById("rec-name").textContent = emp.name;
+      document.getElementById("rec-type").textContent = punch.type;
+      document.getElementById("rec-datetime").textContent = `${formatBRDate(punch.date)} ${punch.time}`;
+      document.getElementById("rec-hash").textContent = punch.hash;
+      document.getElementById("rec-sync-note").textContent = synced ? "✓ Sincronizado na nuvem" : "⏳ Salvo offline";
+      document.getElementById("modal-receipt").classList.remove("hidden-view");
+    };
+
+    window.saveEditedPunch = async function() {
+      const id = document.getElementById("edit-punch-id").value;
+      const date = document.getElementById("edit-punch-date").value;
+      const time = document.getElementById("edit-punch-time").value;
+      const type = document.getElementById("edit-punch-type").value;
+      const existing = state.punches.find(p => p.id === id);
+      if (!existing || !date || !time) { showToast("Preencha data e horário."); return; }
+
+      const updated = { ...existing, date, time, type };
+      try {
+        await setDoc(doc(COL_PUNCHES, id), updated);
+        const idx = state.punches.findIndex(p => p.id === id);
+        if (idx >= 0) state.punches[idx] = updated;
+        saveLocalCache();
+        closeModal("modal-edit-punch");
+        renderTimesheet();
+        renderAuditPunches();
+        showToast("Horário atualizado com sucesso!");
+      } catch (_) {
+        showToast("Erro de conexão ao salvar alteração.");
+      }
+    };
+
+    window.confirmDeletePunch = async function() {
+      const id = state.pendingDeletePunchId;
+      if (!id) return;
+      try {
+        await deleteDoc(doc(COL_PUNCHES, id));
+        state.punches = state.punches.filter(p => p.id !== id);
+        saveLocalCache();
+        closeModal("modal-delete-punch");
+        renderTimesheet();
+        renderAuditPunches();
+        showToast("Batida excluída com sucesso.");
+      } catch (_) { showToast("Erro ao excluir batida."); }
+      state.pendingDeletePunchId = null;
+    };
+
+    window.saveEmployee = async function() {
+      const id = document.getElementById("emp-edit-id").value || `emp_${Date.now()}`;
+      const name = document.getElementById("emp-form-name").value.trim();
+      const role = document.getElementById("emp-form-role").value.trim() || "Colaborador";
+      const dailyHours = Number(document.getElementById("emp-form-hours").value) || 8;
+      const hourlyRate = Math.max(0, Number(String(document.getElementById("emp-form-rate").value).replace(",", ".")) || 0);
+      const pin = document.getElementById("emp-form-pin").value.trim();
+      if (!name || pin.length !== 5 || isNaN(Number(pin))) { showToast("Informe o nome e um PIN numérico de 5 dígitos."); return; }
+      const dup = state.employees.find(e => String(e.pin) === pin && e.id !== id);
+      if (dup) { showToast(`PIN já usado por ${dup.name}.`); return; }
+      const data = { id, name, role, dailyHours, hourlyRate, pin };
+      try { await setDoc(doc(COL_EMPLOYEES, id), data); } catch (_) { showToast("Erro de conexão ao salvar."); return; }
+      const idx = state.employees.findIndex(e => e.id === id);
+      if (idx >= 0) state.employees[idx] = data; else state.employees.push(data);
+      saveLocalCache(); refreshAllUI(); closeModal("modal-employee"); showToast("Funcionário salvo!");
+    };
+
+    window.deleteEmployee = async function(id) {
+      try { await deleteDoc(doc(COL_EMPLOYEES, id)); state.employees = state.employees.filter(e => e.id !== id); saveLocalCache(); refreshAllUI(); } catch (_) {}
+    };
+
+    window.saveManualPunch = async function() {
+      const empId = document.getElementById("manual-emp-select").value, date = document.getElementById("manual-date").value, time = document.getElementById("manual-time").value, type = document.getElementById("manual-type").value;
+      const emp = state.employees.find(e => e.id === empId);
+      if (!emp || !date || !time) return;
+      const punch = { id: `punch_${Date.now()}`, employeeId: emp.id, employeeName: emp.name, type, date, time, hash: "MANUAL" };
+      try { await setDoc(doc(COL_PUNCHES, punch.id), punch); state.punches.push(punch); saveLocalCache(); renderTimesheet(); renderAuditPunches(); closeModal("modal-manual-punch"); showToast("Ponto lançado!"); } catch (_) {}
+    };
+
+    window.saveCompanySettings = async function() {
+      state.company = { name: document.getElementById("set-company-name").value.trim() || "Minha Empresa Ltda", cnpj: document.getElementById("set-company-cnpj").value.trim() || "00.000.000/0001-00" };
+      try { await setDoc(doc(COL_SETTINGS, "company"), state.company); saveLocalCache(); refreshAllUI(); showToast("Empresa salva!"); } catch (_) {}
+    };
+
+    window.changeAdminPassword = async function() {
+      const cur = document.getElementById("set-admin-pass-current").value;
+      const next = document.getElementById("set-admin-pass-new").value.trim();
+      const conf = document.getElementById("set-admin-pass-confirm").value.trim();
+      if (cur !== state.adminPassword) { showToast("Senha atual incorreta."); return; }
+      if (next.length < 4) { showToast("A nova senha deve ter pelo menos 4 caracteres."); return; }
+      if (next !== conf) { showToast("A confirmação da nova senha não confere."); return; }
+      try {
+        await setDoc(doc(COL_SETTINGS, "auth"), { password: next });
+        state.adminPassword = next;
+        saveLocalCache();
+        document.getElementById("set-admin-pass-current").value = "";
+        document.getElementById("set-admin-pass-new").value = "";
+        document.getElementById("set-admin-pass-confirm").value = "";
+        showToast("Senha do administrador alterada com sucesso!");
+      } catch (_) { showToast("Erro de conexão ao salvar nova senha."); }
+    };
+
+    window.executeResetData = async function(mode) {
+      try {
+        for (const p of state.punches) await deleteDoc(doc(COL_PUNCHES, p.id));
+        state.punches = []; state.offlineQueue = [];
+        if (mode === "all") { for (const e of state.employees) await deleteDoc(doc(COL_EMPLOYEES, e.id)); state.employees = []; }
+        saveLocalCache(); refreshAllUI(); showToast("Dados zerados!");
+      } catch (_) {}
+    };
+
+    window.addEventListener("online", () => window.fetchFromServer(true));
+    window.addEventListener("offline", updateNetworkUI);
+
+    onSnapshot(COL_EMPLOYEES, s => { state.employees = []; s.forEach(d => state.employees.push({ id: d.id, ...d.data() })); saveLocalCache(); refreshAllUI(); });
+    onSnapshot(COL_PUNCHES, s => { state.punches = []; s.forEach(d => state.punches.push({ id: d.id, ...d.data() })); saveLocalCache(); refreshAllUI(); });
+    onSnapshot(COL_SETTINGS, s => {
+      s.forEach(d => {
+        if (d.id === "company") state.company = d.data();
+        if (d.id === "auth" && d.data().password) state.adminPassword = d.data().password;
+      });
+      saveLocalCache();
+      refreshAllUI();
+    });
+
+    window.fetchFromServer(false);
+  </script>
+</body>
+</html>
